@@ -1,0 +1,21 @@
+{
+  "name": "hulane-sandbox-node",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hulane disposable sandbox project (Node/TS) for workflow testing",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "test": "tsx --test test/*.test.ts",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  }
+}
