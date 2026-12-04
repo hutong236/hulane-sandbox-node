@@ -1,0 +1,34 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "/Users/hutong/hutong_mac/code/my_code/hulane-opencode"
+    }
+  ],
+  "mcp": {
+    "servers": {
+      "hulane-control": {
+        "type": "local",
+        "command": [
+          "/Users/hutong/.local/share/fnm/node-versions/v24.3.0/installation/bin/node",
+          "/Users/hutong/hutong_mac/code/my_code/hulane-opencode/hulane/mcp/server.mjs"
+        ],
+        "cwd": ".",
+        "codemode": false,
+        "disabled": false
+      }
+    }
+  },
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "hulane-control_*",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ]
+}
