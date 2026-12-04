@@ -9,3 +9,5 @@ Hulane 固定测试项目（Node/TS）。只用于流程测试：Workbench 登�
 - Hulane 初始化产物：`.hulane/`、`plan/` 不入库；`.github/workflows/pr-checks.yml`、`.github/scripts/hulane-pr-checks.sh`、`.github/workflows/build-image.yml`、`opencode.json`、`.opencode/` 已入库
 
 复位方式与使用规则见 hulane-opencode 仓库 `docs/05-测试基线与测试项目.md`。
+
+2026-12-04 冒烟：验证 Hulane PR Checks / verify 工作流（本分支不合入）。
