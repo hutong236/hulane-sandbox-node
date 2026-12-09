@@ -41,6 +41,11 @@ jobs:
           fi
           default_branch="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)"
           git fetch --no-tags origin "${default_branch}"
+          # checkout@v4 materializes a lightweight local ref from the peeled
+          # event SHA; force-refetch the real annotated tag object so the
+          # Gate C object check below sees the actual remote tag object.
+          git fetch --force --no-tags origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+
           # Fail closed: a lightweight tag bypasses the intended Gate C
           # annotated-tag lifecycle. Validate the object and its remote identity.
           tag_ref="refs/tags/${GITHUB_REF_NAME}"
