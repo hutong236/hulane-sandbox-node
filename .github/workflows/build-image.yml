@@ -3,6 +3,12 @@ name: Hulane Build Image
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag_ref:
+        description: "Existing strict-SemVer tag ref to build (e.g. v0.0.1); required because Actions resolves workflow files from the tagged commit, so fixes on main never apply to already-pushed tags"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -23,6 +29,8 @@ jobs:
     name: build-and-push
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      RELEASE_REF_NAME: ${{ inputs.tag_ref || github.ref_name }}
     steps:
       - name: Checkout full history
         uses: actions/checkout@v4
@@ -35,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "${GITHUB_REF_NAME}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+          if [[ ! "${RELEASE_REF_NAME}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
             echo "Tag must be strict SemVer with a v prefix, for example v1.4.0 or v2.0.0-rc.1" >&2
             exit 2
           fi
@@ -44,11 +52,11 @@ jobs:
           # checkout@v4 materializes a lightweight local ref from the peeled
           # event SHA; force-refetch the real annotated tag object so the
           # Gate C object check below sees the actual remote tag object.
-          git fetch --force --no-tags origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          git fetch --force --no-tags origin "refs/tags/${RELEASE_REF_NAME}:refs/tags/${RELEASE_REF_NAME}"
 
           # Fail closed: a lightweight tag bypasses the intended Gate C
           # annotated-tag lifecycle. Validate the object and its remote identity.
-          tag_ref="refs/tags/${GITHUB_REF_NAME}"
+          tag_ref="refs/tags/${RELEASE_REF_NAME}"
           tag_type="$(git cat-file -t "${tag_ref}")"
           if [[ "${tag_type}" != "tag" ]]; then
             echo "Release requires a signed-off annotated tag object (Gate C), not a lightweight tag" >&2
@@ -60,7 +68,7 @@ jobs:
             echo "Remote tag object is missing or differs from the checked-out annotated tag" >&2
             exit 5
           fi
-          tag_sha="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
+          tag_sha="$(git rev-parse "${RELEASE_REF_NAME}^{commit}")"
           if ! git merge-base --is-ancestor "${tag_sha}" "origin/${default_branch}"; then
             echo "Tag commit ${tag_sha} is not contained in origin/${default_branch}" >&2
             exit 3
@@ -68,7 +76,7 @@ jobs:
           image_name="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           echo "image_name=${image_name}" >> "${GITHUB_OUTPUT}"
           echo "tag_sha=${tag_sha}" >> "${GITHUB_OUTPUT}"
-          echo "version=${GITHUB_REF_NAME#v}" >> "${GITHUB_OUTPUT}"
+          echo "version=${RELEASE_REF_NAME#v}" >> "${GITHUB_OUTPUT}"
       - name: Checkout validated commit
         uses: actions/checkout@v4
         with:
@@ -138,7 +146,7 @@ jobs:
           set -euo pipefail
           jq -n \
             --arg repository "${GITHUB_REPOSITORY}" \
-            --arg tag "${GITHUB_REF_NAME}" \
+            --arg tag "${RELEASE_REF_NAME}" \
             --arg commit_sha "${TAG_SHA}" \
             --arg image "${IMAGE}" \
             --arg image_digest "${IMAGE_DIGEST}" \
@@ -160,7 +168,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release create "${GITHUB_REF_NAME}" --verify-tag --generate-notes --title "${GITHUB_REF_NAME}"
+          if ! gh release view "${RELEASE_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${RELEASE_REF_NAME}" --verify-tag --generate-notes --title "${RELEASE_REF_NAME}"
           fi
-          gh release upload "${GITHUB_REF_NAME}" delivery-metadata.json --clobber
+          gh release upload "${RELEASE_REF_NAME}" delivery-metadata.json --clobber
